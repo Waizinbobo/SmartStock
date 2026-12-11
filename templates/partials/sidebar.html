@@ -1,0 +1,99 @@
+<!-- Sidebar -->
+<div class="col-auto sidebar flex-column p-3">
+
+    <!-- Logo -->
+    <div class="logo">
+        SmartStock
+    </div>
+
+    <!-- Main Menu -->
+    <ul class="nav flex-column">
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                <i class="bi bi-grid-fill"></i>
+                Dashboard
+            </a>
+        </li>
+
+        {% if is_admin_user %}
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'category' %}active{% endif %}" href="{% url 'category' %}">
+                <i class="bi bi-tags-fill"></i>
+                Category
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'inventory' %}active{% endif %}" href="{% url 'inventory' %}">
+                <i class="bi bi-box-seam"></i>
+                Inventory
+            </a>
+        </li>
+        {% endif %}
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'sale' %}active{% endif %}" href="{% url 'sale' %}">
+                <i class="bi bi-cart-check"></i>
+                Sale
+            </a>
+        </li>
+
+        {% if is_admin_user %}
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'user' %}active{% endif %}" href="{% url 'user' %}">
+                <i class="bi bi-people-fill"></i>
+                User
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'purchase' %}active{% endif %}" href="{% url 'purchase' %}">
+                <i class="bi bi-bag-check-fill"></i>
+                Purchase
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'supplier' %}active{% endif %}" href="{% url 'supplier' %}">
+                <i class="bi bi-truck"></i>
+                Supplier
+            </a>
+        </li>
+        {% endif %}
+
+        <li class="nav-item">
+            <a class="nav-link {% if active == 'customer' %}active{% endif %}" href="{% url 'customer' %}">
+                <i class="bi bi-person-vcard-fill"></i>
+                Customer
+            </a>
+        </li>
+
+    </ul>
+
+    <!-- Bottom Menu -->
+    <div class="bottom-menu">
+
+        <ul class="nav flex-column">
+
+            <li class="nav-item">
+                <a class="nav-link" href="#">
+                    <i class="bi bi-question-circle-fill"></i>
+                    Support
+                </a>
+            </li>
+
+            {% if is_admin_user %}
+            <li class="nav-item">
+                <a class="nav-link" href="#">
+                    <i class="bi bi-gear-fill"></i>
+                    Settings
+                </a>
+            </li>
+            {% endif %}
+
+        </ul>
+
+    </div>
+
+</div>

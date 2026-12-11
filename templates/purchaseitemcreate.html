@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>SmartStock Purchase Item</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- css -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+
+</head>
+
+<body>
+
+    <div class="container-fluid">
+
+        <div class="row">
+
+            {% include 'partials/sidebar.html' with active='purchase' %}
+
+            <!-- Main Content -->
+            <div class="col px-0">
+
+                {% include 'partials/navbar.html' %}
+
+                <!-- Dashboard Content -->
+                <div class="col content p-4" style="margin-bottom: 8rem;">
+
+                    <div class="mb-4">
+                        <h2 class="fw-bold mb-0">Add Purchase Item</h2>
+                    </div>
+
+                    <div class="card shadow-sm border-0 rounded-4">
+
+                        <div class="card-header bg-white border-bottom py-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+                                <h5 class="fw-bold mb-0 text-uppercase">
+                                    Item Details
+                                </h5>
+                            </div>
+                        </div>
+
+                        <div class="card-body p-4">
+
+                            <form method="post">
+                                {% csrf_token %}
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold" for="{{ form.purchase.id_for_label }}">
+                                        Purchase Order
+                                    </label>
+                                    {{ form.purchase }}
+                                    {% if form.purchase.errors %}
+                                    <div class="text-danger small mt-1">{{ form.purchase.errors }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold" for="{{ form.product.id_for_label }}">
+                                        Product
+                                    </label>
+                                    {{ form.product }}
+                                    {% if form.product.errors %}
+                                    <div class="text-danger small mt-1">{{ form.product.errors }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-4">
+                                        <label class="form-label fw-semibold" for="{{ form.qty.id_for_label }}">
+                                            Quantity
+                                        </label>
+                                        {{ form.qty }}
+                                        {% if form.qty.errors %}
+                                        <div class="text-danger small mt-1">{{ form.qty.errors }}</div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="col-md-4 mb-4">
+                                        <label class="form-label fw-semibold" for="{{ form.unit_price.id_for_label }}">
+                                            Unit Price
+                                        </label>
+                                        {{ form.unit_price }}
+                                        {% if form.unit_price.errors %}
+                                        <div class="text-danger small mt-1">{{ form.unit_price.errors }}</div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="col-md-4 mb-4">
+                                        <label class="form-label fw-semibold" for="subtotal">
+                                            Subtotal
+                                        </label>
+                                        <input type="number" id="subtotal" name="subtotal" 
+                                               class="form-control form-control-lg fs-6" 
+                                               placeholder="0.00" step="0.01" readonly
+                                               value="0.00">
+                                    </div>
+                                </div>
+
+                                <div class="pt-2 d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5 fs-6">
+                                        <i class="bi bi-plus-circle me-2"></i>
+                                        Save Item
+                                    </button>
+                                    <a class="btn btn-outline-secondary btn-lg px-4 fs-6" href="{% url 'purchase' %}">
+                                        Cancel
+                                    </a>
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% include 'partials/footer.html' %}
+
+            </div>
+            
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Auto-calculate subtotal
+        const qtyInput = document.getElementById('{{ form.qty.id_for_label }}');
+        const unitPriceInput = document.getElementById('{{ form.unit_price.id_for_label }}');
+        const subtotalInput = document.getElementById('subtotal');
+
+        function calculateSubtotal() {
+            const qty = parseFloat(qtyInput.value) || 0;
+            const unitPrice = parseFloat(unitPriceInput.value) || 0;
+            const subtotal = qty * unitPrice;
+            subtotalInput.value = subtotal.toFixed(2);
+        }
+
+        if (qtyInput && unitPriceInput && subtotalInput) {
+            qtyInput.addEventListener('input', calculateSubtotal);
+            unitPriceInput.addEventListener('input', calculateSubtotal);
+        }
+    </script>
+
+</body>
+
+</html>

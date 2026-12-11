@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>SmartStock Dashboard</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- css -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+
+    <style>
+        /* KPI Card Styles */
+        .kpi-card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .kpi-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .kpi-card-content {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 140px;
+        }
+
+        .kpi-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        .kpi-card-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .kpi-card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+
+        .kpi-card-icon i {
+            font-size: 1.5rem;
+        }
+
+        .kpi-card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .kpi-card-value {
+            font-size: 1.75rem;
+            line-height: 1.3;
+            margin-bottom: 8px;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+
+        .kpi-card-value span {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .kpi-card-subtitle {
+            font-size: 0.875rem;
+            margin: 0;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .kpi-card-content {
+                padding: 20px;
+                min-height: 120px;
+            }
+
+            .kpi-card-icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+            }
+
+            .kpi-card-icon i {
+                font-size: 1.25rem;
+            }
+
+            .kpi-card-value {
+                font-size: 1.5rem;
+            }
+
+            .kpi-card-value span {
+                font-size: 0.875rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .kpi-card-content {
+                padding: 16px;
+                min-height: 100px;
+            }
+
+            .kpi-card-icon {
+                width: 36px;
+                height: 36px;
+            }
+
+            .kpi-card-icon i {
+                font-size: 1.125rem;
+            }
+
+            .kpi-card-value {
+                font-size: 1.25rem;
+            }
+
+            .kpi-card-value span {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container-fluid">
+
+        <div class="row">
+
+            {% include 'partials/sidebar.html' with active='dashboard' %}
+
+            <!-- Main Content -->
+
+            <div class="col px-0">
+
+                {% include 'partials/navbar.html' %}
+
+                <!-- Dashboard Content -->
+
+                <div class="content">
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+
+                        <div>
+
+                            <h2 class="fw-bold">
+                                Dashboard
+                            </h2>
+
+                            <p class="text-muted">
+                                Welcome back! Here's your business overview.
+                            </p>
+
+                        </div>
+
+                        <form method="get" class="d-flex gap-2">
+                            <select name="month" class="form-select form-select-lg" style="width: auto;">
+                                {% for month_num, month_name in months %}
+                                <option value="{{ month_num }}" {% if month_num == selected_month %}selected{% endif %}>{{ month_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="year" class="form-select form-select-lg" style="width: auto;">
+                                {% for year in years %}
+                                <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-funnel"></i>
+                                Filter
+                            </button>
+                        </form>
+
+                    </div>
+
+                    <!-- KPI Cards Start -->
+
+                    <div class="row g-4">
+                        <!-- Card 1: Total Revenue -->
+                        <div class="col-lg-3 col-md-6">
+
+                            <div class="card dashboard-card kpi-card">
+
+                                <div class="kpi-card-content">
+
+                                    <div class="kpi-card-header">
+
+                                        <small class="text-muted text-uppercase kpi-card-title">
+                                            Total Revenue
+                                        </small>
+
+                                        <div class="kpi-card-icon bg-primary bg-opacity-10">
+
+                                            <i class="bi bi-currency-dollar text-primary"></i>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="kpi-card-body">
+
+                                        <h3 class="fw-bold kpi-card-value">
+                                            {{ total_revenue|floatformat:2 }} <span class="text-muted fs-6">MMK</span>
+                                        </h3>
+
+                                        <p class="text-muted small kpi-card-subtitle">
+                                            For {{ selected_month_name }} {{ selected_year }}
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Card 2: Total Sales Count -->
+
+                        <div class="col-lg-3 col-md-6">
+
+                            <div class="card dashboard-card kpi-card">
+
+                                <div class="kpi-card-content">
+
+                                    <div class="kpi-card-header">
+
+                                        <small class="text-muted text-uppercase kpi-card-title">
+                                            Total Sales
+                                        </small>
+
+                                        <div class="kpi-card-icon bg-primary bg-opacity-10">
+
+                                            <i class="bi bi-cart-check text-primary"></i>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="kpi-card-body">
+
+                                        <h3 class="fw-bold kpi-card-value">
+                                            {{ total_sales_count }}
+                                        </h3>
+
+                                        <p class="text-muted small kpi-card-subtitle">
+                                            Sales this month
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Card 3: Total Purchases -->
+
+                        <div class="col-lg-3 col-md-6">
+
+                            <div class="card dashboard-card kpi-card">
+
+                                <div class="kpi-card-content">
+
+                                    <div class="kpi-card-header">
+
+                                        <small class="text-muted text-uppercase kpi-card-title">
+                                            Total Purchases
+                                        </small>
+
+                                        <div class="kpi-card-icon bg-success bg-opacity-10">
+
+                                            <i class="bi bi-bag text-success"></i>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="kpi-card-body">
+
+                                        <h3 class="fw-bold kpi-card-value">
+                                            {{ total_purchases_amount|floatformat:2 }} <span class="text-muted fs-6">MMK</span>
+                                        </h3>
+
+                                        <p class="text-muted small kpi-card-subtitle">
+                                            {{ total_purchases_count }} purchases
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Card 4: Total Profit -->
+
+                        <div class="col-lg-3 col-md-6">
+
+                            <div class="card dashboard-card kpi-card">
+
+                                <div class="kpi-card-content">
+
+                                    <div class="kpi-card-header">
+
+                                        <small class="text-muted text-uppercase kpi-card-title">
+                                            Total Profit
+                                        </small>
+
+                                        <div class="kpi-card-icon bg-success bg-opacity-10">
+
+                                            <i class="bi bi-graph-up text-success"></i>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="kpi-card-body">
+
+                                        <h3 class="fw-bold kpi-card-value">
+                                            {{ total_profit|floatformat:2 }} <span class="text-muted fs-6">MMK</span>
+                                        </h3>
+
+                                        <p class="text-success small kpi-card-subtitle">
+                                            Net profit this month
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Chart & Alert -->
+
+                    <div class="row mt-4">
+
+                        <!-- Sales Chart -->
+
+                        <div class="col-lg-8">
+
+                            <div class="card chart-card">
+
+                                <div class="card-body">
+
+                                    <div class="d-flex justify-content-between align-items-center mb-4">
+
+                                        <div>
+
+                                            <h5 class="fw-bold">
+                                                Sales Analytics
+                                            </h5>
+
+                                            <small class="text-muted">
+                                                Revenue — {{ selected_month_name }} {{ selected_year }}
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div style="height:260px;">
+                                        <canvas id="salesChart"></canvas>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Alert Panel -->
+
+                        <div class="col-lg-4">
+
+                            <div class="card alert-card">
+
+                                <div class="card-body">
+
+                                    <h5 class="fw-bold">
+                                        Stock Alerts
+                                    </h5>
+
+                                    <p class="text-muted small mb-4">
+                                        Low and out of stock items
+                                    </p>
+
+                                    <div class="list-group list-group-flush">
+
+                                        {% for item in out_of_stock_items %}
+                                        <div class="list-group-item px-0">
+
+                                            <div class="d-flex align-items-center">
+
+                                                <div class="icon-circle bg-danger bg-opacity-10 me-3">
+
+                                                    <i class="bi bi-x-circle text-danger"></i>
+
+                                                </div>
+
+                                                <div>
+
+                                                    <div class="fw-semibold">
+                                                        {{ item.name }}
+                                                    </div>
+
+                                                    <small class="text-danger">
+                                                        Out of Stock
+                                                    </small>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+                                        {% empty %}
+                                        {% for item in low_stock_items|slice:":3" %}
+                                        <div class="list-group-item px-0">
+
+                                            <div class="d-flex align-items-center">
+
+                                                <div class="icon-circle {% if item.stock_qty <= 5 %}bg-danger{% else %}bg-warning{% endif %} bg-opacity-10 me-3">
+
+                                                    <i class="bi bi-exclamation-circle {% if item.stock_qty <= 5 %}text-danger{% else %}text-warning{% endif %}"></i>
+
+                                                </div>
+
+                                                <div>
+
+                                                    <div class="fw-semibold">
+                                                        {{ item.name }}
+                                                    </div>
+
+                                                    <small class="{% if item.stock_qty <= 5 %}text-danger{% else %}text-warning{% endif %}">
+                                                        {{ item.stock_qty }} Units Left
+                                                    </small>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+                                        {% endfor %}
+                                        {% endfor %}
+
+                                        {% if not out_of_stock_items and not low_stock_items %}
+                                        <div class="list-group-item px-0">
+                                            <div class="text-muted small">No stock alerts</div>
+                                        </div>
+                                        {% endif %}
+
+                                    </div>
+
+                                    <a href="/product/" class="btn btn-link text-decoration-none mt-3 p-0">
+
+                                        View All Inventory →
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+                {% include 'partials/footer.html' %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Auto-submit filter form when month or year changes
+        document.addEventListener('DOMContentLoaded', function() {
+            const monthSelect = document.querySelector('select[name="month"]');
+            const yearSelect = document.querySelector('select[name="year"]');
+            
+            if (monthSelect) {
+                monthSelect.addEventListener('change', function() {
+                    this.form.submit();
+                });
+            }
+            
+            if (yearSelect) {
+                yearSelect.addEventListener('change', function() {
+                    this.form.submit();
+                });
+            }
+            
+            // Initialize Sales Chart
+            const salesCtx = document.getElementById('salesChart');
+            if (salesCtx) {
+                const dailySalesData = {{ daily_sales_json|safe }};
+                const labels = dailySalesData.map(item => item.date);
+                const data = dailySalesData.map(item => item.amount);
+                
+                new Chart(salesCtx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Sales Revenue (MMK)',
+                            data: data,
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 3,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'MMK ' + context.parsed.y.toLocaleString();
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'MMK ' + value.toLocaleString();
+                                    }
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+
+</html>

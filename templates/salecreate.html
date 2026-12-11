@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>SmartStock Sale</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tom Select -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+
+    <!-- css -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+
+    <style>
+        .ts-wrapper.form-select-lg {
+            min-height: 48px;
+        }
+        .calc-display {
+            font-variant-numeric: tabular-nums;
+        }
+        #cart-body tr td {
+            vertical-align: middle;
+        }
+        .pos-add-panel {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+        .grand-total-box {
+            background: #f0f7ff;
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container-fluid">
+
+        <div class="row">
+
+            {% include 'partials/sidebar.html' with active='sale' %}
+
+            <!-- Main Content -->
+            <div class="col px-0">
+
+                {% include 'partials/navbar.html' %}
+
+                <!-- Dashboard Content -->
+                <div class="col content p-4 mb-4">
+
+                    <div class="mb-4">
+                        <h2 class="fw-bold mb-1">New Sale</h2>
+                        <p class="text-muted mb-0">Search products, add items to the cart, then complete the sale.</p>
+                    </div>
+
+                    <form method="post" id="sale-form">
+                        {% csrf_token %}
+                        {{ formset.management_form }}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                        {% endif %}
+                        {% if formset.non_form_errors %}
+                        <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
+                        {% endif %}
+                        {% for item_form in formset %}
+                            {% if item_form.errors %}
+                            <div class="alert alert-danger">
+                                Item error:
+                                {{ item_form.errors }}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        <div class="card shadow-sm border-0 rounded-4 mb-4">
+
+                            <div class="card-header bg-white border-bottom py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                        <i class="bi bi-cart-check-fill"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0 text-uppercase">
+                                        Sale Details
+                                    </h5>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold" for="{{ form.customer.id_for_label }}">
+                                            Customer
+                                        </label>
+                                        {{ form.customer }}
+                                        {% if form.customer.errors %}
+                                        <div class="text-danger small mt-1">{{ form.customer.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold" for="{{ form.sale_date.id_for_label }}">
+                                            Sale Date
+                                        </label>
+                                        {{ form.sale_date }}
+                                        {% if form.sale_date.errors %}
+                                        <div class="text-danger small mt-1">{{ form.sale_date.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="d-none">
+                                    {{ form.total }}
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="card shadow-sm border-0 rounded-4 mb-4">
+
+                            <div class="card-header bg-white border-bottom py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                        <i class="bi bi-upc-scan"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0 text-uppercase">
+                                        Add Product
+                                    </h5>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <div class="pos-add-panel">
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-lg-6">
+                                            
+                                            <label class="form-label fw-semibold" for="pos-product">Product</label>
+                                            <div class="form-text" id="pos-stock-hint">Select a product to see available stock.</div>
+                                            <select id="pos-product" class="form-select form-select-lg fs-6" placeholder="Search product…">
+                                                <option value="">Search product…</option>
+                                            </select>
+                                            
+                                        </div>
+                                        <div class="col-lg-2">
+                                            <label class="form-label fw-semibold pt-3" for="pos-qty">Quantity</label>
+                                            <input type="number" id="pos-qty" class="form-control form-control-lg fs-6" value="1" min="1" step="1">
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">Unit Price</label>
+                                            <div class="input-group">
+                                                <input type="text" id="pos-unit-price" class="form-control form-control-lg fs-6 calc-display" readonly value="—" tabindex="-1">
+                                                <span class="input-group-text">MMK</span>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-lg-4 mt-4 ">
+                                                <button type="button" class="btn btn-primary btn-lg w-100 fs-6" id="add-item-btn">
+                                                    <i class="bi bi-plus-lg me-1"></i>
+                                                    Add Item
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                    </div>
+                                    <div id="pos-error" class="alert alert-warning d-none mt-3 mb-0 py-2" role="alert">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                        <span id="pos-error-text"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="card shadow-sm border-0 rounded-4 mb-4">
+
+                            <div class="card-header bg-white border-bottom py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                        <i class="bi bi-list-check"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0 text-uppercase">
+                                        Cart Items
+                                    </h5>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="ps-4">#</th>
+                                                <th>Product</th>
+                                                <th class="text-center">Qty</th>
+                                                <th>Unit Price</th>
+                                                <th>Subtotal</th>
+                                                <th>Profit</th>
+                                                <th class="text-end pe-4">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cart-body">
+                                            <tr id="cart-empty-row">
+                                                <td colspan="7" class="text-center text-muted py-5">
+                                                    No items yet. Search for a product and click “Add Item”.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="p-4 border-top">
+                                    <div class="grand-total-box d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                        <div>
+                                            <div class="text-muted small text-uppercase fw-semibold">Total Profit</div>
+                                            <div class="fs-5 fw-bold text-success calc-display">
+                                                <span id="grand-profit">0</span> MMK
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="text-muted small text-uppercase fw-semibold">Grand Total</div>
+                                            <div class="fs-3 fw-bold text-primary calc-display">
+                                                <span id="grand-total">0</span> MMK
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Hidden Django formset fields (synced by JS) -->
+                        <div id="formset-container" class="d-none">
+                            {% for item_form in formset %}
+                            <div class="sale-item-fields" data-form-index="{{ forloop.counter0 }}">
+                                {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                {% if item_form.DELETE %}{{ item_form.DELETE }}{% endif %}
+                                {{ item_form.product }}
+                                {{ item_form.qty }}
+                                {{ item_form.unit_price }}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <template id="empty-item-template">
+                            <div class="sale-item-fields" data-form-index="__prefix__">
+                                {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                {% if formset.empty_form.DELETE %}{{ formset.empty_form.DELETE }}{% endif %}
+                                {{ formset.empty_form.product }}
+                                {{ formset.empty_form.qty }}
+                                {{ formset.empty_form.unit_price }}
+                            </div>
+                        </template>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg px-5 fs-6" id="complete-sale-btn">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Complete Sale
+                            </button>
+                            <a class="btn btn-outline-secondary btn-lg px-4 fs-6" href="{% url 'sale' %}">
+                                Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </div>
+
+                {% include 'partials/footer.html' %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        (function () {
+            const catalog = {{ product_catalog_json|safe }};
+            const formsetContainer = document.getElementById('formset-container');
+            const cartBody = document.getElementById('cart-body');
+            const cartEmptyRow = document.getElementById('cart-empty-row');
+            const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+            const totalInput = document.getElementById('{{ form.total.id_for_label }}');
+            const template = document.getElementById('empty-item-template');
+            const addBtn = document.getElementById('add-item-btn');
+            const posProduct = document.getElementById('pos-product');
+            const posQty = document.getElementById('pos-qty');
+            const posUnitPrice = document.getElementById('pos-unit-price');
+            const posStockHint = document.getElementById('pos-stock-hint');
+            const posError = document.getElementById('pos-error');
+            const posErrorText = document.getElementById('pos-error-text');
+            const grandTotalEl = document.getElementById('grand-total');
+            const grandProfitEl = document.getElementById('grand-profit');
+
+            function formatNum(n) {
+                if (isNaN(n)) return '0';
+                return Number(n).toLocaleString(undefined, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                });
+            }
+
+            function showPosError(msg) {
+                if (!msg) {
+                    posErrorText.textContent = '';
+                    posError.classList.add('d-none');
+                    posQty.classList.remove('is-invalid');
+                    addBtn.disabled = false;
+                    return;
+                }
+                posErrorText.textContent = msg;
+                posError.classList.remove('d-none');
+                posQty.classList.add('is-invalid');
+                addBtn.disabled = true;
+            }
+
+            // Populate product search from catalog
+            Object.keys(catalog).forEach(function (id) {
+                const p = catalog[id];
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = p.name + ' (stock: ' + p.stock_qty + ')';
+                posProduct.appendChild(opt);
+            });
+
+            const productTs = new TomSelect(posProduct, {
+                allowEmptyOption: true,
+                placeholder: 'Search product…',
+                maxOptions: null,
+                sortField: { field: 'text', direction: 'asc' },
+            });
+
+            function updatePosPreview() {
+                const product = catalog[posProduct.value];
+                const qty = parseInt(posQty.value, 10) || 0;
+
+                if (product) {
+                    posUnitPrice.value = formatNum(parseFloat(product.sale_price));
+                    const already = qtyAlreadyInCart(product.id);
+                    const remaining = product.stock_qty - already;
+                    posStockHint.textContent = 'Available stock: ' + product.stock_qty +
+                        (already ? ' (' + remaining + ' remaining after cart)' : '');
+                    posQty.max = Math.max(remaining, 0);
+
+                    if (qty > remaining) {
+                        showPosError(
+                            remaining > 0
+                                ? 'Quantity (' + qty + ') is over available stock (' + remaining + ' remaining). Please lower the quantity.'
+                                : '“' + product.name + '” is already fully added (stock: ' + product.stock_qty + ').'
+                        );
+                        return;
+                    }
+                    if (qty < 1 && posQty.value !== '') {
+                        showPosError('Quantity must be at least 1.');
+                        return;
+                    }
+                } else {
+                    posUnitPrice.value = '—';
+                    posStockHint.textContent = 'Select a product to see available stock.';
+                    posQty.removeAttribute('max');
+                }
+                showPosError('');
+            }
+
+            posProduct.addEventListener('change', updatePosPreview);
+            posQty.addEventListener('input', updatePosPreview);
+            posQty.addEventListener('change', updatePosPreview);
+
+            function activeFieldBlocks() {
+                return Array.from(formsetContainer.querySelectorAll('.sale-item-fields')).filter(function (block) {
+                    const del = block.querySelector('[name$="-DELETE"]');
+                    if (del && del.checked) return false;
+                    const productInput = block.querySelector('.product-select');
+                    // Skip blank placeholder rows (no product chosen).
+                    return !!(productInput && productInput.value);
+                });
+            }
+
+            function qtyAlreadyInCart(productId, excludeBlock) {
+                let qty = 0;
+                activeFieldBlocks().forEach(function (block) {
+                    if (block === excludeBlock) return;
+                    const productInput = block.querySelector('.product-select');
+                    const qtyInput = block.querySelector('.qty-input');
+                    if (productInput && String(productInput.value) === String(productId)) {
+                        qty += parseInt(qtyInput.value, 10) || 0;
+                    }
+                });
+                return qty;
+            }
+
+            function findBlockByProduct(productId) {
+                return activeFieldBlocks().find(function (block) {
+                    const productInput = block.querySelector('.product-select');
+                    return productInput && String(productInput.value) === String(productId);
+                }) || null;
+            }
+
+            function syncCartTable() {
+                cartBody.querySelectorAll('tr.cart-row').forEach(function (row) {
+                    row.remove();
+                });
+
+                const blocks = activeFieldBlocks();
+                if (blocks.length === 0) {
+                    cartEmptyRow.classList.remove('d-none');
+                } else {
+                    cartEmptyRow.classList.add('d-none');
+                }
+
+                let grandTotal = 0;
+                let grandProfit = 0;
+                let rowNum = 1;
+
+                blocks.forEach(function (block) {
+                    const productId = block.querySelector('.product-select').value;
+                    const qty = parseInt(block.querySelector('.qty-input').value, 10) || 0;
+                    const unitPrice = parseFloat(block.querySelector('.unit-price-input').value) || 0;
+                    const product = catalog[productId];
+                    const name = product ? product.name : ('Product #' + productId);
+                    const cost = product ? parseFloat(product.cost_price) || 0 : 0;
+                    const subtotal = qty * unitPrice;
+                    const profit = (unitPrice - cost) * qty;
+
+                    grandTotal += subtotal;
+                    grandProfit += profit;
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'cart-row';
+                    tr.dataset.formIndex = block.dataset.formIndex;
+                    tr.innerHTML =
+                        '<td class="ps-4 fw-semibold">' + rowNum + '</td>' +
+                        '<td>' + name + '</td>' +
+                        '<td class="text-center">' + qty + '</td>' +
+                        '<td class="calc-display">' + formatNum(unitPrice) + ' MMK</td>' +
+                        '<td class="fw-semibold calc-display">' + formatNum(subtotal) + ' MMK</td>' +
+                        '<td class="text-success calc-display">' + formatNum(profit) + ' MMK</td>' +
+                        '<td class="text-end pe-4">' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger remove-item-btn" title="Remove item">' +
+                        '<i class="bi bi-trash"></i>' +
+                        '</button></td>';
+
+                    tr.querySelector('.remove-item-btn').addEventListener('click', function () {
+                        removeItem(block);
+                    });
+
+                    cartBody.appendChild(tr);
+                    rowNum += 1;
+                });
+
+                totalInput.value = grandTotal.toFixed(2);
+                grandTotalEl.textContent = formatNum(grandTotal);
+                grandProfitEl.textContent = formatNum(grandProfit);
+            }
+
+            function removeItem(block) {
+                const deleteInput = block.querySelector('[name$="-DELETE"]');
+                if (deleteInput) {
+                    deleteInput.checked = true;
+                } else {
+                    block.remove();
+                }
+                syncCartTable();
+            }
+
+            function addItemToCart() {
+                const productId = posProduct.value;
+                const qty = parseInt(posQty.value, 10) || 0;
+                const product = catalog[productId];
+
+                showPosError('');
+
+                if (!productId || !product) {
+                    showPosError('Please select a product.');
+                    return;
+                }
+                if (qty < 1) {
+                    showPosError('Quantity must be at least 1.');
+                    return;
+                }
+
+                const existing = findBlockByProduct(productId);
+                const already = qtyAlreadyInCart(productId, existing);
+                const requested = already + qty;
+
+                if (requested > product.stock_qty) {
+                    const remaining = product.stock_qty - already;
+                    showPosError(
+                        remaining > 0
+                            ? 'Only ' + remaining + ' more unit(s) available for “' + product.name + '”.'
+                            : '“' + product.name + '” is already fully added (stock: ' + product.stock_qty + ').'
+                    );
+                    return;
+                }
+
+                if (existing) {
+                    const qtyInput = existing.querySelector('.qty-input');
+                    qtyInput.value = (parseInt(qtyInput.value, 10) || 0) + qty;
+                } else {
+                    const index = parseInt(totalForms.value, 10);
+                    const html = template.innerHTML.replace(/__prefix__/g, index);
+                    const wrapper = document.createElement('div');
+                    wrapper.innerHTML = html.trim();
+                    const block = wrapper.firstElementChild;
+                    formsetContainer.appendChild(block);
+                    totalForms.value = index + 1;
+
+                    block.querySelector('.product-select').value = productId;
+                    block.querySelector('.qty-input').value = qty;
+                    block.querySelector('.unit-price-input').value = product.sale_price;
+                }
+
+                syncCartTable();
+
+                productTs.clear();
+                posQty.value = '1';
+                updatePosPreview();
+                posProduct.focus();
+            }
+
+            addBtn.addEventListener('click', addItemToCart);
+
+            posQty.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addItemToCart();
+                }
+            });
+
+            document.getElementById('sale-form').addEventListener('submit', function (e) {
+                syncCartTable();
+                const blocks = activeFieldBlocks();
+                if (blocks.length === 0) {
+                    e.preventDefault();
+                    showPosError('Add at least one item before completing the sale.');
+                    return;
+                }
+
+                let valid = true;
+                const needed = {};
+                blocks.forEach(function (block) {
+                    const productId = block.querySelector('.product-select').value;
+                    const qty = parseInt(block.querySelector('.qty-input').value, 10) || 0;
+                    needed[productId] = (needed[productId] || 0) + qty;
+                });
+
+                Object.keys(needed).forEach(function (id) {
+                    const product = catalog[id];
+                    if (product && needed[id] > product.stock_qty) {
+                        valid = false;
+                    }
+                });
+
+                if (!valid) {
+                    e.preventDefault();
+                    alert('One or more items exceed available stock. Please adjust quantities.');
+                }
+            });
+
+            // Rehydrate cart table after validation errors
+            syncCartTable();
+            updatePosPreview();
+        })();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>SmartStock Purchase</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- css -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+
+</head>
+
+<body>
+
+    <div class="container-fluid">
+
+        <div class="row">
+
+            {% include 'partials/sidebar.html' with active='purchase' %}
+
+            <!-- Main Content -->
+            <div class="col px-0">
+
+                {% include 'partials/navbar.html' %}
+
+                <!-- Dashboard Content -->
+                <div class="col content p-4 mb-4">
+
+                    <!-- Page Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h3 class="fw-bold mb-1">Purchase Order Management</h3>
+                            <p class="text-muted mb-0">
+                                Manage and track your purchase orders.
+                            </p>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-outline-primary rounded-pill px-4 fw-bold" style="font-size: 13px;"
+                                href="{% url 'purchase_item_create' %}">
+                                <i class="bi bi-plus-circle me-1"></i> Add Purchase Item
+                            </a>
+                            <a class="btn btn-primary rounded-pill px-4 fw-bold" style="font-size: 13px;"
+                                href="{% url 'purchase_create' %}">
+                                <i class="bi bi-plus-circle me-1"></i> Add Purchase Order
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Statistics -->
+                    <div class="row g-4 mb-4">
+
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-4 p-4">
+                                <div class="d-flex align-items-center">
+
+                                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3 me-3">
+                                        <i class="bi bi-calendar3 fs-3"></i>
+                                    </div>
+
+                                    <div>
+                                        <small class="text-muted text-uppercase">
+                                            Total PO This Month
+                                        </small>
+
+                                        <h2 class="fw-bold mb-1">{{ month_count }}</h2>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-4 p-4">
+                                <div class="d-flex align-items-center">
+
+                                    <div class="bg-success bg-opacity-10 text-success rounded-3 p-3 me-3">
+                                        <i class="bi bi-cash-stack fs-3"></i>
+                                    </div>
+
+                                    <div>
+                                        <small class="text-muted text-uppercase">
+                                            Total Purchase Value
+                                        </small>
+
+                                        <h2 class="fw-bold mb-1">{{ total_value|floatformat:0 }} MMK</h2>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Purchase Orders Table -->
+                    <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+                        <div class="card-header bg-white py-3">
+
+                            <h5 class="mb-0 fw-bold">
+                                Recent Purchase Orders
+                            </h5>
+
+                        </div>
+
+                        <div class="table-responsive">
+
+                            <table class="table table-hover align-middle mb-0">
+
+                                <thead class="table-light">
+
+                                    <tr>
+                                        <th>PO Number</th>
+                                        <th>Supplier</th>
+                                        <th>Order Date</th>
+                                        <th>Total Amount</th>
+                                        <th>Items</th>
+                                        <th width="80" class="text-end">Action</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {% for purchase in purchases %}
+                                    <tr>
+                                        <td class="fw-semibold text-primary">
+                                            PO-{{ purchase.id|stringformat:"04d" }}
+                                        </td>
+                                        <td>{{ purchase.supplier.name }}</td>
+                                        <td>{{ purchase.date|date:"d M Y" }}</td>
+                                        <td>{{ purchase.total|floatformat:0 }} MMK</td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ purchase.items.count }}</span>
+                                        </td>
+                                        <td class="text-end">
+
+                                            <div class="dropdown">
+
+                                                <button class="btn btn-light btn-sm" data-bs-toggle="dropdown">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+
+                                                <ul class="dropdown-menu dropdown-menu-end">
+
+                                                    <li>
+                                                        <a class="dropdown-item text-primary"
+                                                            href="{% url 'purchase_item_create' %}?purchase={{ purchase.id }}">
+                                                            <i class="bi bi-plus-lg me-2"></i>
+                                                            Add Item
+                                                        </a>
+                                                    </li>
+
+                                                    <li>
+                                                        <a class="dropdown-item text-warning"
+                                                            href="{% url 'purchase_edit' purchase.id %}">
+                                                            <i class="bi bi-pencil me-2"></i>
+                                                            Edit
+                                                        </a>
+                                                    </li>
+
+                                                    <li>
+                                                        <form method="post"
+                                                            action="{% url 'purchase_delete' purchase.id %}"
+                                                            onsubmit="return confirm('Delete this purchase?');">
+                                                            {% csrf_token %}
+                                                            <button type="submit"
+                                                                class="dropdown-item text-danger">
+                                                                <i class="bi bi-trash me-2"></i>
+                                                                Delete
+                                                            </button>
+                                                        </form>
+                                                    </li>
+
+                                                </ul>
+
+                                            </div>
+
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            No purchases yet. Click “Add Purchase Order” to create one.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+
+                            <div class="d-flex justify-content-between align-items-center mt-4 px-3 py-3">
+                                <small class="text-muted">
+                                    Showing {{ purchases|length }} purchase{{ purchases|length|pluralize }}
+                                </small>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Purchase Items Table -->
+                    <div class="card border-0 shadow-sm rounded-4">
+
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+
+                            <h5 class="mb-0 fw-bold">
+                                Purchase Items
+                            </h5>
+
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'purchase_item_create' %}">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Add Item
+                            </a>
+
+                        </div>
+
+                        <div class="table-responsive">
+
+                            <table class="table table-hover align-middle mb-0">
+
+                                <thead class="table-light">
+
+                                    <tr>
+                                        <th>Item ID</th>
+                                        <th>Purchase</th>
+                                        <th>Supplier</th>
+                                        <th>Product</th>
+                                        <th width="80" class="text-end">Action</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {% for item in purchase_items %}
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            PI-{{ item.id|stringformat:"04d" }}
+                                        </td>
+                                        <td class="text-primary">
+                                            PO-{{ item.purchase.id|stringformat:"04d" }}
+                                        </td>
+                                        <td>{{ item.purchase.supplier.name }}</td>
+                                        <td>{{ item.product.name }}</td>
+                                        <td class="text-end">
+
+                                            <div class="dropdown">
+
+                                                <button class="btn btn-light btn-sm" data-bs-toggle="dropdown">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+
+                                                <ul class="dropdown-menu dropdown-menu-end">
+
+                                                    <li>
+                                                        <a class="dropdown-item text-warning"
+                                                            href="{% url 'purchase_item_edit' item.id %}">
+                                                            <i class="bi bi-pencil me-2"></i>
+                                                            Edit
+                                                        </a>
+                                                    </li>
+
+                                                    <li>
+                                                        <form method="post"
+                                                            action="{% url 'purchase_item_delete' item.id %}"
+                                                            onsubmit="return confirm('Delete this purchase item?');">
+                                                            {% csrf_token %}
+                                                            <button type="submit"
+                                                                class="dropdown-item text-danger">
+                                                                <i class="bi bi-trash me-2"></i>
+                                                                Delete
+                                                            </button>
+                                                        </form>
+                                                    </li>
+
+                                                </ul>
+
+                                            </div>
+
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            No purchase items yet. Click “Add Purchase Item” to create one.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+
+                            <div class="d-flex justify-content-between align-items-center mt-4 px-3 py-3">
+                                <small class="text-muted">
+                                    Showing {{ purchase_items|length }} item{{ purchase_items|length|pluralize }}
+                                </small>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% include 'partials/footer.html' %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

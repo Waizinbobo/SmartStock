@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>SmartStock - Enterprise Login</title>
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#0f172a',
+                            blue: '#0061d5',
+                            'blue-hover': '#0052b5',
+                        },
+                        surface: {
+                            card: 'rgba(15, 23, 42, 0.6)',
+                            input: 'rgba(255, 255, 255, 0.03)',
+                        }
+                    },
+                    borderRadius: {
+                        'custom': '8px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style data-purpose="background-styles">
+        body {
+            /* Matching the deep radial navy gradient from the reference image */
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass-card {
+            background-color: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-input-custom {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .form-input-custom:focus {
+            border-color: #0061d5;
+            background-color: rgba(255, 255, 255, 0.08);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 97, 213, 0.2);
+        }
+
+        .form-input-custom::placeholder {
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body class="font-sans text-slate-200">
+    <!-- BEGIN: MainHeader -->
+    <header class="w-full px-6 py-6 lg:px-12 flex justify-between items-center" data-purpose="navigation-header">
+        <div class="flex items-center space-x-1" data-purpose="brand-logo">
+            <span class="text-2xl font-bold tracking-tight text-white">SmartStock<span
+                    class="text-blue-500">.</span></span>
+        </div>
+        <nav class="flex items-center space-x-6 text-sm font-medium">
+            <a class="text-slate-400 hover:text-white transition-colors" href="#">Help</a>
+            <a class="px-4 py-2 border border-slate-700 rounded-md text-slate-300 hover:bg-slate-800 hover:text-white transition-all"
+                data-purpose="support-action" href="#">
+                Contact Support
+            </a>
+        </nav>
+    </header>
+    <!-- END: MainHeader -->
+    <!-- BEGIN: LoginContainer -->
+    <main class="flex-grow flex items-center justify-center px-4 py-12" data-purpose="login-main-content">
+        <div class="w-full max-w-[480px] glass-card rounded-2xl p-8 md:p-12 shadow-2xl" data-purpose="login-card">
+            <!-- Icon & Heading -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-brand-blue rounded-xl mb-6 shadow-lg shadow-blue-900/20"
+                    data-purpose="app-icon">
+                    <!-- Box/Package Icon -->
+                    <svg class="h-8 w-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round"
+                            stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-semibold text-white mb-2">Enterprise Login</h1>
+                <p class="text-slate-400">Access your inventory and logistics nexus.</p>
+            </div>
+            <!-- Login Form -->
+            <form action="{% url 'login' %}" class="space-y-6" data-purpose="login-form" method="POST">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                <div class="rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm px-4 py-3">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+                <div class="space-y-1">
+                    <label class="sr-only" for="{{ form.username.id_for_label }}">Work Email</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                    <p class="text-red-400 text-sm">{{ form.username.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-1">
+                    <label class="sr-only" for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                    <p class="text-red-400 text-sm">{{ form.password.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <label class="flex items-center cursor-pointer select-none">
+                        <input
+                            class="rounded border-slate-600 bg-slate-800 text-brand-blue focus:ring-brand-blue focus:ring-offset-slate-900 mr-2 h-4 w-4"
+                            type="checkbox" name="remember_me" />
+                        <span class="text-slate-400">Remember me</span>
+                    </label>
+                    <a class="text-brand-blue hover:text-blue-400 font-medium transition-colors" href="#">Forgot
+                        Password?</a>
+                </div>
+                <button
+                    class="w-full bg-brand-blue hover:bg-brand-blue-hover text-white font-semibold py-3.5 rounded-lg flex items-center justify-center space-x-2 transition-all transform active:scale-[0.98]"
+                    data-purpose="submit-button" type="submit">
+                    <span>Sign In</span>
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+                    </svg>
+                </button>
+            </form>
+            <!-- Request Access Footer -->
+            <div class="mt-8 text-center text-sm">
+                <p class="text-slate-400">
+                    Don't have an enterprise account?
+                    <a class="text-brand-blue hover:text-blue-400 font-medium ml-1" href="#">Request Access</a>
+                </p>
+            </div>
+        </div>
+    </main>
+    <!-- END: LoginContainer -->
+    <!-- BEGIN: SiteFooter -->
+    <footer class="w-full px-6 py-8 mt-auto" data-purpose="site-footer">
+        <div
+            class="max-w-7xl mx-auto flex flex-col md:flex-row justify-center items-center space-y-4 md:space-y-0 md:space-x-8 text-xs text-slate-500 uppercase tracking-widest font-medium">
+            <div class="normal-case tracking-normal">© 2024 Nexus Enterprise Systems. All rights reserved.</div>
+            <nav class="flex space-x-6">
+                <a class="hover:text-slate-300 transition-colors" href="#">Privacy Policy</a>
+                <a class="hover:text-slate-300 transition-colors" href="#">Terms of Service</a>
+                <a class="hover:text-slate-300 transition-colors" href="#">Security Compliance</a>
+                <a class="hover:text-slate-300 transition-colors" href="#">Status</a>
+            </nav>
+        </div>
+    </footer>
+    <!-- END: SiteFooter -->
+</body>
+
+</html>

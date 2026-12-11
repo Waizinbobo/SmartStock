@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>SmartStock Sale Item</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tom Select -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+
+    <!-- css -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+
+    <style>
+        .ts-wrapper.form-select-lg {
+            min-height: 48px;
+        }
+        .calc-display {
+            font-variant-numeric: tabular-nums;
+        }
+        .pos-add-panel {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+        .totals-box {
+            background: #f0f7ff;
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container-fluid">
+
+        <div class="row">
+
+            {% include 'partials/sidebar.html' with active='sale' %}
+
+            <!-- Main Content -->
+            <div class="col px-0">
+
+                {% include 'partials/navbar.html' %}
+
+                <!-- Dashboard Content -->
+                <div class="col content p-4 mb-4">
+
+                    <div class="mb-4">
+                        <h2 class="fw-bold mb-1">Edit Sale Item</h2>
+                        <p class="text-muted mb-0">SI-{{ item.id|stringformat:"04d" }} · Update product, quantity, or price.</p>
+                    </div>
+
+                    <form method="post" id="sale-item-form">
+                        {% csrf_token %}
+
+                        <div class="card shadow-sm border-0 rounded-4 mb-4">
+
+                            <div class="card-header bg-white border-bottom py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                        <i class="bi bi-cart-check-fill"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0 text-uppercase">
+                                        Sale
+                                    </h5>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <label class="form-label fw-semibold" for="{{ form.sale.id_for_label }}">
+                                    Select Sale
+                                </label>
+                                {{ form.sale }}
+                                {% if form.sale.errors %}
+                                <div class="text-danger small mt-1">{{ form.sale.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+                        <div class="card shadow-sm border-0 rounded-4 mb-4">
+
+                            <div class="card-header bg-white border-bottom py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded-3 p-2 me-3">
+                                        <i class="bi bi-upc-scan"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0 text-uppercase">
+                                        Product & Quantity
+                                    </h5>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <div class="pos-add-panel">
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-lg-5">
+                                            <label class="form-label fw-semibold" for="{{ form.product.id_for_label }}">
+                                                Product
+                                            </label>
+                                            {{ form.product }}
+                                            {% if form.product.errors %}
+                                            <div class="text-danger small mt-1">{{ form.product.errors }}</div>
+                                            {% endif %}
+                                            <div class="form-text" id="stock-hint">Includes this item’s current quantity in available stock.</div>
+                                        </div>
+                                        <div class="col-lg-2">
+                                            <label class="form-label fw-semibold">Available Stock</label>
+                                            <input type="text" id="stock-display" class="form-control form-control-lg fs-6 calc-display" readonly value="—" tabindex="-1">
+                                        </div>
+                                        <div class="col-lg-2">
+                                            <label class="form-label fw-semibold" for="{{ form.qty.id_for_label }}">
+                                                Quantity
+                                            </label>
+                                            {{ form.qty }}
+                                            {% if form.qty.errors %}
+                                            <div class="text-danger small mt-1">{{ form.qty.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-lg-3">
+                                            <label class="form-label fw-semibold" for="{{ form.unit_price.id_for_label }}">
+                                                Unit Price
+                                            </label>
+                                            <div class="input-group">
+                                                {{ form.unit_price }}
+                                                <span class="input-group-text">MMK</span>
+                                            </div>
+                                            {% if form.unit_price.errors %}
+                                            <div class="text-danger small mt-1">{{ form.unit_price.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div id="stock-warning" class="alert alert-warning d-none mt-3 mb-0 py-2" role="alert">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                        <span id="stock-warning-text"></span>
+                                    </div>
+                                </div>
+
+                                <div class="totals-box mt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <div class="text-muted small text-uppercase fw-semibold">Profit</div>
+                                        <div class="fs-5 fw-bold text-success calc-display">
+                                            <span id="profit-display">0</span> MMK
+                                        </div>
+                                        <div class="form-text mb-0">(sale price − cost) × qty</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="text-muted small text-uppercase fw-semibold">Subtotal</div>
+                                        <div class="fs-3 fw-bold text-primary calc-display">
+                                            <span id="subtotal-display">0</span> MMK
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg px-5 fs-6" id="save-item-btn">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Update Item
+                            </button>
+                            <a class="btn btn-outline-secondary btn-lg px-4 fs-6" href="{% url 'sale' %}">
+                                Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </div>
+
+                {% include 'partials/footer.html' %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        (function () {
+            const catalog = {{ product_catalog_json|safe }};
+            const originalProductId = '{{ item.product_id }}';
+            const originalQty = {{ item.qty }};
+
+            const productSelect = document.getElementById('{{ form.product.id_for_label }}');
+            const qtyInput = document.getElementById('{{ form.qty.id_for_label }}');
+            const priceInput = document.getElementById('{{ form.unit_price.id_for_label }}');
+            const stockDisplay = document.getElementById('stock-display');
+            const stockHint = document.getElementById('stock-hint');
+            const subtotalDisplay = document.getElementById('subtotal-display');
+            const profitDisplay = document.getElementById('profit-display');
+            const stockWarning = document.getElementById('stock-warning');
+            const stockWarningText = document.getElementById('stock-warning-text');
+            const saveBtn = document.getElementById('save-item-btn');
+
+            // Price already set from DB — treat as manual so product change can refill.
+            priceInput.dataset.manual = '1';
+
+            new TomSelect(productSelect, {
+                allowEmptyOption: true,
+                placeholder: 'Search product…',
+                maxOptions: null,
+                sortField: { field: 'text', direction: 'asc' },
+            });
+
+            function formatNum(n) {
+                if (isNaN(n)) return '0';
+                return Number(n).toLocaleString(undefined, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                });
+            }
+
+            function availableStock(product) {
+                if (!product) return 0;
+                let available = product.stock_qty;
+                if (String(product.id) === String(originalProductId)) {
+                    available += originalQty;
+                }
+                return available;
+            }
+
+            function setStockWarning(show, message) {
+                if (show) {
+                    stockWarningText.textContent = message;
+                    stockWarning.classList.remove('d-none');
+                    qtyInput.classList.add('is-invalid');
+                    saveBtn.disabled = true;
+                } else {
+                    stockWarning.classList.add('d-none');
+                    stockWarningText.textContent = '';
+                    qtyInput.classList.remove('is-invalid');
+                    saveBtn.disabled = false;
+                }
+            }
+
+            function update() {
+                const product = catalog[productSelect.value];
+                const available = availableStock(product);
+
+                if (product) {
+                    stockDisplay.value = available;
+                    stockHint.textContent = 'Available stock: ' + available + ' (includes this item’s current qty).';
+                    qtyInput.max = available;
+                } else {
+                    stockDisplay.value = '—';
+                    stockHint.textContent = 'Includes this item’s current quantity in available stock.';
+                    qtyInput.removeAttribute('max');
+                }
+
+                const qty = parseFloat(qtyInput.value) || 0;
+                const price = parseFloat(priceInput.value) || 0;
+                const cost = product ? parseFloat(product.cost_price) || 0 : 0;
+                subtotalDisplay.textContent = formatNum(qty * price);
+                profitDisplay.textContent = formatNum((price - cost) * qty);
+
+                if (product && qty > available) {
+                    setStockWarning(
+                        true,
+                        'Quantity (' + qty + ') is over available stock (' + available + '). Please lower the quantity.'
+                    );
+                } else if (product && qty < 1 && qtyInput.value !== '') {
+                    setStockWarning(true, 'Quantity must be at least 1.');
+                } else {
+                    setStockWarning(false);
+                }
+            }
+
+            productSelect.addEventListener('change', function () {
+                delete priceInput.dataset.manual;
+                const product = catalog[productSelect.value];
+                if (product) priceInput.value = product.sale_price;
+                update();
+            });
+            qtyInput.addEventListener('input', update);
+            qtyInput.addEventListener('change', update);
+            priceInput.addEventListener('input', function () {
+                priceInput.dataset.manual = '1';
+                update();
+            });
+
+            document.getElementById('sale-item-form').addEventListener('submit', function (e) {
+                const product = catalog[productSelect.value];
+                const qty = parseFloat(qtyInput.value) || 0;
+                const available = availableStock(product);
+                if (product && qty > available) {
+                    e.preventDefault();
+                    update();
+                }
+            });
+
+            update();
+        })();
+    </script>
+
+</body>
+
+</html>

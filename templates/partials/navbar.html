@@ -1,0 +1,63 @@
+<!-- Header / Navbar -->
+<nav class="navbar navbar-expand-lg topbar px-4">
+
+    <div class="container-fluid">
+
+        <form class="d-flex ms-4">
+
+            <div class="input-group search-box">
+
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search"></i>
+                </span>
+
+                <input type="text" class="form-control" placeholder="Search product...">
+
+            </div>
+
+        </form>
+
+        <div class="ms-auto d-flex align-items-center">
+
+            <div class="text-end me-4">
+
+                <div class="fw-semibold">
+                    {% if user.is_authenticated %}
+                        {{ user.first_name|default:user.username }}
+                    {% else %}
+                        Guest
+                    {% endif %}
+                </div>
+
+                <small class="text-primary">
+                    {% if is_admin_user %}
+                        Admin
+                    {% elif is_seller_user %}
+                        Seller
+                    {% else %}
+                        —
+                    {% endif %}
+                </small>
+
+            </div>
+
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-box-arrow-right"></i>
+                    Logout
+                </button>
+            </form>
+            {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-box-arrow-in-right"></i>
+                Login
+            </a>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</nav>
